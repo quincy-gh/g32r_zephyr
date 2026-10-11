@@ -1,5 +1,7 @@
 移植 ZephyrRTOS 到 G32Rx 系列 MCU
 
+[![CI](https://github.com/quincy-gh/g32r_zephyr/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/quincy-gh/g32r_zephyr/actions/workflows/ci.yml)
+
 # 关于 Zephyr RTOS
 
 参阅官网 [👉 https://www.zephyrproject.org](https://www.zephyrproject.org/) 内容。
