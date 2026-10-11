@@ -72,7 +72,10 @@ jobs:
           if [ ! -f "$HOME/zephyrproject/.west-updated" ]; then
             (cd "$HOME/zephyrproject" && west update && touch .west-updated)
           fi
-          pip install -r "$HOME/zephyrproject/zephyr/scripts/requirements-base.txt"
+          pip install -r "$HOME/zephyrproject/zephyr/scripts/requirements-base.txt" \
+            natsort colorama junitparser ply
+          # 上面4个是 twister 启动 import 链必需，但上游放在
+          # requirements-run-test.txt / requirements-build-test.txt 里，未进 base
 
       - name: Export environment
         run: |
