@@ -83,6 +83,7 @@ jobs:
       - name: Build with twister
         run: |
           cd "$HOME/zephyrproject"
+          set -o pipefail
           # -W: ztest 的 ztest 段落在 FLASH 里带写权限，ld 的 RWX 警告会因
           # twister 默认注入的 CONFIG_COMPILER_WARNINGS_AS_ERRORS=y 变成致命错误
           # （上游所有 ARM 板同样如此），故关闭警告即错。
@@ -90,7 +91,17 @@ jobs:
             -T "$GITHUB_WORKSPACE/test/timer" \
             -p g32r501_eval/g32r501dvxt/cpu0 \
             -p g32r502_eval/g32r502mc \
-            -b -i -W -O "$GITHUB_WORKSPACE/twister-out"
+            -b -i -W -O "$GITHUB_WORKSPACE/twister-out" \
+            2>&1 | tee "$RUNNER_TEMP/twister-console.log" || rc=$?
+          if [ "${rc:-0}" -ne 0 ]; then
+            # 日志页面需登录才能看，把错误摘到公开可见的 summary 与 annotation
+            { echo '### twister 失败摘要'; echo '```'; \
+              grep -E 'ERROR|FAILED|error:|Error' "$RUNNER_TEMP/twister-console.log" | tail -40; \
+              echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'ERROR|FAILED|error:' "$RUNNER_TEMP/twister-console.log" \
+              | head -10 | sed 's/^/::error::/' || true
+          fi
+          exit "${rc:-0}"
 
       - name: Upload logs and firmware
         if: always()
