@@ -1,0 +1,11 @@
+identifier: g32r502_eval/g32r502mc
+name: G32R502 EVAL
+type: mcu
+arch: arm
+vendor: geehy
+ram: 24
+flash: 256
+toolchain:
+  - zephyr
+  - gnuarmemb
+  - armclang
