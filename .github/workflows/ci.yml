@@ -94,12 +94,11 @@ jobs:
             -b -i -W -O "$GITHUB_WORKSPACE/twister-out" \
             2>&1 | tee "$RUNNER_TEMP/twister-console.log" || rc=$?
           if [ "${rc:-0}" -ne 0 ]; then
-            # 日志页面需登录才能看，把错误摘到公开可见的 summary 与 annotation
+            # 日志页面需登录才能看，把输出尾部作为公开可见的 annotation 打出来
             { echo '### twister 失败摘要'; echo '```'; \
-              grep -E 'ERROR|FAILED|error:|Error' "$RUNNER_TEMP/twister-console.log" | tail -40; \
-              echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            grep -E 'ERROR|FAILED|error:' "$RUNNER_TEMP/twister-console.log" \
-              | head -10 | sed 's/^/::error::/' || true
+              tail -40 "$RUNNER_TEMP/twister-console.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            { grep -E 'ERROR|FAILED|error:' "$RUNNER_TEMP/twister-console.log" | tail -15; \
+              tail -20 "$RUNNER_TEMP/twister-console.log"; } | sed 's/^/::error::/' || true
           fi
           exit "${rc:-0}"
 
