@@ -1,0 +1,28 @@
+# Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+config CAN
+	default y if DT_HAS_GEEHY_G32R5_CAN_ENABLED || DT_HAS_GEEHY_G32R5_CANFD_ENABLED
+
+config CAN_FD_MODE
+	default y if DT_HAS_GEEHY_G32R5_CANFD_ENABLED
+
+config CAN_G32R5
+	bool "G32R5 classic CAN driver"
+	default y
+	depends on CAN
+	depends on DT_HAS_GEEHY_G32R5_CAN_ENABLED
+	help
+	  DCAN-style classic CAN. G32R501 has CANA and CANB. G32R502 has
+	  CANA only. Frames are limited to 8 data bytes.
+
+config CAN_G32R5_FD
+	bool "G32R5 CAN FD driver"
+	default y
+	depends on CAN
+	depends on CAN_FD_MODE
+	depends on DT_HAS_GEEHY_G32R5_CANFD_ENABLED
+	depends on SOC_SERIES_G32R502
+	help
+	  Bosch M_CAN CAN FD controller on G32R502. G32R501 has no CAN FD
+	  controller.

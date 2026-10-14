@@ -166,6 +166,26 @@
 		};
 
 		/*
+		 * Classic CAN only. clock-id 0 is SYSCLK, which is the bit
+		 * clock used to turn a Zephyr timing into BTR.
+		 */
+		cana: can@50002000 {
+			compatible = "geehy,g32r5-can";
+			reg = <0x50002000 0x400>;
+			interrupts = <100 0>;
+			clock-id = <0>;
+			status = "disabled";
+		};
+
+		canb: can@50101800 {
+			compatible = "geehy,g32r5-can";
+			reg = <0x50101800 0x400>;
+			interrupts = <102 0>;
+			clock-id = <0>;
+			status = "disabled";
+		};
+
+		/*
 		 * CPU timers. Each core image has its own TMR0/1/2 at these
 		 * addresses. TMR0 and TMR1 run from SYSCLK. TMR2 selects its
 		 * clock with clocks and divides it with clock-prescaler.

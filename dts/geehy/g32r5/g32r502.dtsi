@@ -170,6 +170,27 @@
 		};
 
 		/*
+		 * Classic CANA. The 502 manual allows only APB or XTAL as the
+		 * CANA clock; clock-id 1 is APBCLK. CANFD is a separate M_CAN
+		 * and also comes out of reset on APBCLK.
+		 */
+		cana: can@40002400 {
+			compatible = "geehy,g32r5-can";
+			reg = <0x40002400 0x400>;
+			interrupts = <100 0>;
+			clock-id = <1>;
+			status = "disabled";
+		};
+
+		canfd: can@40002c00 {
+			compatible = "geehy,g32r5-canfd";
+			reg = <0x40002c00 0x1000>;
+			interrupts = <169 0>;
+			clock-id = <1>;
+			status = "disabled";
+		};
+
+		/*
 		 * CPU timers. TMR0 and TMR1 run from SYSCLK. TMR2 selects its
 		 * clock with clocks and divides it with clock-prescaler.
 		 */

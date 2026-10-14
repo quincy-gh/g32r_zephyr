@@ -1,0 +1,36 @@
+# Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  Geehy G32R502 CAN FD controller (Bosch M_CAN). Not present on G32R501.
+
+  The reset clock source is APBCLK, so clock-id is 1. Nominal and data
+  phase timings both use that clock. Internal loopback does not need
+  pinctrl. Transmitter delay compensation is left off; enable it before
+  using a data rate high enough that the transceiver loop delay exceeds
+  the data phase.
+
+compatible: "geehy,g32r5-canfd"
+
+include: [can-fd-controller.yaml, pinctrl-device.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  clock-id:
+    type: int
+    required: true
+    enum: [0, 1]
+    description: |
+      clock_control subsystem id of the CAN FD bit clock.
+      0 is SYSCLK, 1 is APBCLK. Reset default is APBCLK.
+
+  pinctrl-0:
+    type: phandles
+    description: |
+      Default pinmux for TX and RX. Omit it when the only user is
+      internal loopback.

@@ -1,0 +1,9 @@
+tests:
+  g32r5.canfd.loopback:
+    tags:
+      - drivers
+      - can
+    harness: ztest
+    platform_allow:
+      - g32r502_eval/g32r502mc
+    timeout: 30
