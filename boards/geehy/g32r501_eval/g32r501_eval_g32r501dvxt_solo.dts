@@ -1,0 +1,13 @@
+/*
+ * Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * DVXT eval board, CPU0 image with CPU1 held. Flash is 640 KiB and
+ * SRAM1/2/3 are visible. CPU0 ITCM and DTCM stay at the dual-core sizes.
+ */
+
+/dts-v1/;
+#include <geehy/g32r5/g32r501_cpu0_solo.dtsi>
+#include <geehy/g32r5/g32r501-pinctrl.dtsi>
+#include "g32r501_eval.dtsi"

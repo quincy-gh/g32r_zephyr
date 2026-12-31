@@ -3,8 +3,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * ATK-MD0240 LCD_PWR has a pulldown. The panel stays dark until this
- * pin is driven high. The ST7789 driver has no backlight GPIO.
+ * spi_ex8_st7789 drives GPIO37 high to turn the backlight on. The
+ * panel stays dark until that pin is high.
  */
 
 #include <zephyr/device.h>

@@ -8,6 +8,9 @@ family:
       cpuclusters:
       - name: cpu0
       - name: cpu1
+      # Same DVXT silicon. CPU1 is left unbooted; CPU0's map covers the
+      # whole 640 KiB flash and SRAM1/2/3. Not the D-less single-core part.
+      - name: solo
     - name: g32r501drxt
       cpuclusters:
       - name: cpu0

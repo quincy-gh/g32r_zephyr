@@ -3,23 +3,22 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * ATK-MD0240, 4-wire SPI, table 2.1.1. Same GPIO numbers on both eval
- * boards. Solder R9, R8 and R6; leave R10, R7 and R5 open.
+ * Same wiring as spi_ex8_st7789 on the G32R502 eval. GPIO numbers are
+ * the chip pins; ports are gpioa for 0..31 and gpiob for 32..63.
  *
- *   1 VCC3.3  -> 3.3V
- *   2 LCD_CS  -> GPIO0   active low, software chip-select
- *   3 LCD_SDA -> GPIO11  SPIA SIMO
- *   4 LCD_RST -> GPIO17  active low
- *   5 SLCD_DC -> GPIO13  low = command, high = data
- *   6 SLCD_SCK-> GPIO12  SPIA CLK
- *   7 LCD_PWR -> GPIO1   active high backlight
- *   8 GND     -> GND
+ *   GPIO8  SPIA SIMO  LCD SDA
+ *   GPIO9  SPIA CLK   LCD SCL
+ *   GPIO11 GPIO       LCD CS,  active low
+ *   GPIO30 GPIO       LCD DC,  low = command, high = data
+ *   GPIO33 GPIO       LCD RST, active low
+ *   GPIO37 GPIO       LCD BL,  active high
  *
- * Hardware STE is not muxed. 1 MHz, mode 3. The glass is 240 by 320.
- * Mode 3 matches the edge this panel samples. Chip-select stays low
- * across each command and its pixels so the parameters actually latch.
- * The controller shows primary colors after INVON, which the ST7789
- * driver sends unless inversion-off is set.
+ * Hardware STE is not muxed. SPI mode 1 (CPHA, clock idles low).
+ * SCLK is LSPCLK/4: 15 MHz on the 501 board. The glass is 240 by 320.
+ * Init matches that example: COLMOD
+ * 0x05, MADCTL 0x00, porch and gamma from the example. A command and
+ * its parameter block use separate chip-select pulses. RAMWR holds
+ * chip-select across the command byte and the pixel bytes.
  */
 
 #include <zephyr/dt-bindings/display/panel.h>
@@ -33,15 +32,15 @@
 		compatible = "gpio-leds";
 
 		backlight: backlight {
-			gpios = <&gpioa 1 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiob 5 GPIO_ACTIVE_HIGH>;
 		};
 	};
 
 	mipi_dbi_atk: mipi_dbi_atk_md0240 {
 		compatible = "zephyr,mipi-dbi-spi";
 		spi-dev = <&spia>;
-		dc-gpios = <&gpioa 13 GPIO_ACTIVE_HIGH>;
-		reset-gpios = <&gpioa 17 GPIO_ACTIVE_LOW>;
+		dc-gpios = <&gpioa 30 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpiob 1 GPIO_ACTIVE_LOW>;
 		write-only;
 		#address-cells = <1>;
 		#size-cells = <0>;
@@ -49,8 +48,7 @@
 		atk_md0240: st7789v@0 {
 			compatible = "sitronix,st7789v";
 			reg = <0>;
-			mipi-max-frequency = <1000000>;
-			mipi-cpol;
+			mipi-max-frequency = <15000000>;
 			mipi-cpha;
 			mipi-hold-cs;
 			mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
@@ -67,7 +65,7 @@
 
 &spia {
 	status = "okay";
-	cs-gpios = <&gpioa 0 GPIO_ACTIVE_LOW>;
-	pinctrl-0 = <&spia_simo_gpio11 &spia_clk_gpio12>;
+	cs-gpios = <&gpioa 11 GPIO_ACTIVE_LOW>;
+	pinctrl-0 = <&spia_simo_gpio8 &spia_clk_gpio9>;
 	pinctrl-names = "default";
 };
