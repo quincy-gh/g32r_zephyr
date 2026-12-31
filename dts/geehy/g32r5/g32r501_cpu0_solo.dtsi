@@ -1,0 +1,48 @@
+/*
+ * Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * G32R501DVXT used as one core. This is not g32r501_single.dtsi: that file
+ * describes order codes without "D", whose CPU0 ITCM is 64 KiB. On DVXT,
+ * CPU0's own ITCM stays 48 KiB and its DTCM stays 16 KiB.
+ *
+ * CPU1 is not booted (BOOTCTRL.BOOTCTRL1 remains clear). CPU0 then owns:
+ *   Flash  0x08000000  640 KiB   (both 320 KiB banks)
+ *   SRAM1  0x20100000    8 KiB
+ *   SRAM2  0x20200000    8 KiB
+ *   SRAM3  0x20300000   32 KiB
+ * The three SRAMs are separate apertures. They do not join DTCM, and they
+ * do not join each other. CPU1's local ITCM and DTCM are not mapped here.
+ */
+
+#include "g32r501_cpu0.dtsi"
+
+&flash0 {
+	reg = <0x08000000 0x000A0000>;
+};
+
+/ {
+	soc {
+		sram1: memory@20100000 {
+			compatible = "zephyr,memory-region";
+			reg = <0x20100000 0x2000>;
+			zephyr,memory-region = "SRAM1";
+			zephyr,memory-region-flags = "rw";
+		};
+
+		sram2: memory@20200000 {
+			compatible = "zephyr,memory-region";
+			reg = <0x20200000 0x2000>;
+			zephyr,memory-region = "SRAM2";
+			zephyr,memory-region-flags = "rw";
+		};
+
+		sram3: memory@20300000 {
+			compatible = "zephyr,memory-region";
+			reg = <0x20300000 0x8000>;
+			zephyr,memory-region = "SRAM3";
+			zephyr,memory-region-flags = "rw";
+		};
+	};
+};

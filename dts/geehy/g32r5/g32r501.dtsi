@@ -5,9 +5,10 @@
  *
  * Shared G32R501 peripherals. Both cores are declared here.
  * Include one of the following instead of this file from a board:
- *   g32r501_cpu0.dtsi    dual-core CPU0 (ITCM 48 KiB, DTCM 16 KiB)
- *   g32r501_cpu1.dtsi    dual-core CPU1 (ITCM 8 KiB, DTCM 8 KiB)
- *   g32r501_single.dtsi  single-core    (ITCM 64 KiB, DTCM 16 KiB)
+ *   g32r501_cpu0.dtsi      dual-core CPU0 AMP (ITCM 48 KiB, DTCM 16 KiB, Flash 320 KiB)
+ *   g32r501_cpu1.dtsi      dual-core CPU1 AMP image
+ *   g32r501_cpu0_solo.dtsi dual-core silicon, CPU1 held, CPU0 owns 640 KiB Flash and SRAM1/2/3
+ *   g32r501_single.dtsi    order codes without "D" (ITCM 64 KiB, DTCM 16 KiB, Flash 640 KiB)
  *
  * IPC is a coprocessor channel (see sdk ipc.h), not an MMIO block,
  * so it has no node here. Only dual-core images can use it.

@@ -3,9 +3,8 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * Mode 3 is the edge this glass samples. INVON (0x21) is required for a
- * primary color: 0xF800 is pure red, 0x07E0 pure green, 0x001F pure blue.
- * INVOFF shows the complement, so red bytes look cyan.
+ * Not linked. The running panel is display_panel.c, which follows
+ * spi_ex8_st7789: mode 1, COLMOD 0x05, separate chip-select pulses.
  */
 
 #include <stdint.h>
