@@ -73,9 +73,9 @@ jobs:
             (cd "$HOME/zephyrproject" && west update && touch .west-updated)
           fi
           pip install -r "$HOME/zephyrproject/zephyr/scripts/requirements-base.txt" \
-            natsort colorama junitparser ply
-          # 上面4个是 twister 启动 import 链必需，但上游放在
-          # requirements-run-test.txt / requirements-build-test.txt 里，未进 base
+            natsort colorama junitparser ply pytest
+          # 这些是 twister import 链必需、但未进 requirements-base.txt 的包
+          # （pytest: harness.py 的 ExitCode；已对 twister 全树做过静态扫描确认齐全）
 
       - name: Export environment
         run: |
@@ -100,8 +100,10 @@ jobs:
             # 日志页面需登录才能看，把输出尾部作为公开可见的 annotation 打出来
             { echo '### twister 失败摘要'; echo '```'; \
               tail -40 "$RUNNER_TEMP/twister-console.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-            { grep -E 'ERROR|FAILED|error:' "$RUNNER_TEMP/twister-console.log" | tail -15; \
-              tail -20 "$RUNNER_TEMP/twister-console.log"; } | sed 's/^/::error::/' || true
+            # GitHub 每步最多显示约 10 条 annotation，错误行放最前（大小写不敏感）
+            # 这样 ModuleNotFoundError / ImportError 也能被捕获
+            { grep -iE 'error|fail|fatal' "$RUNNER_TEMP/twister-console.log" | tail -8; \
+              tail -6 "$RUNNER_TEMP/twister-console.log"; } | sed 's/^/::error::/' || true
           fi
           exit "${rc:-0}"
 
