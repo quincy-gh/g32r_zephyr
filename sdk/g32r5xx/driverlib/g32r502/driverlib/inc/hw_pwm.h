@@ -4,9 +4,9 @@
 //
 // TITLE:   Definitions for the PWM registers.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Some comments, macro definitions (register and bit-field naming) were changed.
+// - 2026-12-18:
+// 1. Remove the Trip Input 15 digital-compare select macros.
 //
 //###########################################################################
 
@@ -992,7 +994,6 @@
 #define PWM_DCAHTRIPSEL_TRIPINPUT11   0x400U    // Trip Input 11 Select to DCAH Mux
 #define PWM_DCAHTRIPSEL_TRIPINPUT12   0x800U    // Trip Input 12 Select to DCAH Mux
 #define PWM_DCAHTRIPSEL_TRIPINPUT14   0x2000U   // Trip Input 14 Select to DCAH Mux
-#define PWM_DCAHTRIPSEL_TRIPINPUT15   0x4000U   // Trip Input 15 Select to DCAH Mux
 
 //*************************************************************************************************
 //
@@ -1012,7 +1013,6 @@
 #define PWM_DCALTRIPSEL_TRIPINPUT11   0x400U    // Trip Input 11 Select to DCAL Mux
 #define PWM_DCALTRIPSEL_TRIPINPUT12   0x800U    // Trip Input 12 Select to DCAL Mux
 #define PWM_DCALTRIPSEL_TRIPINPUT14   0x2000U   // Trip Input 14 Select to DCAL Mux
-#define PWM_DCALTRIPSEL_TRIPINPUT15   0x4000U   // Trip Input 15 Select to DCAL Mux
 
 //*************************************************************************************************
 //
@@ -1032,7 +1032,6 @@
 #define PWM_DCBHTRIPSEL_TRIPINPUT11   0x400U    // Trip Input 11 Select to DCBH Mux
 #define PWM_DCBHTRIPSEL_TRIPINPUT12   0x800U    // Trip Input 12 Select to DCBH Mux
 #define PWM_DCBHTRIPSEL_TRIPINPUT14   0x2000U   // Trip Input 14 Select to DCBH Mux
-#define PWM_DCBHTRIPSEL_TRIPINPUT15   0x4000U   // Trip Input 15 Select to DCBH Mux
 
 //*************************************************************************************************
 //
@@ -1052,7 +1051,6 @@
 #define PWM_DCBLTRIPSEL_TRIPINPUT11   0x400U    // Trip Input 11 Select to DCBL Mux
 #define PWM_DCBLTRIPSEL_TRIPINPUT12   0x800U    // Trip Input 12 Select to DCBL Mux
 #define PWM_DCBLTRIPSEL_TRIPINPUT14   0x2000U   // Trip Input 14 Select to DCBL Mux
-#define PWM_DCBLTRIPSEL_TRIPINPUT15   0x4000U   // Trip Input 15 Select to DCBL Mux
 
 //*************************************************************************************************
 //

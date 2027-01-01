@@ -4,9 +4,9 @@
 //
 // TITLE:   CMSIS-Core(M) Peripheral Access Layer Header File for G32R502.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -23,6 +23,12 @@
 // See the GEEHY SOFTWARE PACKAGE LICENSE for the governing permissions
 // and limitations under the License.
 // $
+//
+// Modifications:
+// - 2026-12-18:
+// 1. Use optimize("O0") and noinline for GCC NO_OPTIMIZE. ARM Compiler 6 and
+//    Clang keep optnone.
+//
 //###########################################################################
 
 #ifndef G32R502_H

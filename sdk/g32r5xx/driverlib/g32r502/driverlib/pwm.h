@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 PWM Driver
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -46,6 +46,8 @@
 // - 2026-06-30:
 // 1. Module naming
 // 2. Doxygen: G32R502 AHB PWM clock; PWM_SignalParams.pwmClkInHz uses DEVICE_AHBCLK_FREQ
+// - 2026-12-18:
+// 1. Remove PWM_DC_TRIP_TRIPIN15 and PWM_DC_COMBINATIONAL_TRIPIN15.
 //
 //###########################################################################
 
@@ -1146,8 +1148,7 @@ typedef enum
     PWM_DC_TRIP_TRIPIN11 = 10, //!< Trip 11
     PWM_DC_TRIP_TRIPIN12 = 11, //!< Trip 12
     PWM_DC_TRIP_TRIPIN14 = 13, //!< Trip 14
-    PWM_DC_TRIP_TRIPIN15 = 14, //!< Trip 15
-    PWM_DC_TRIP_COMBINATION = 15 //!< All Trips (Trip1 - Trip 15) are selected
+    PWM_DC_TRIP_COMBINATION = 15 //!< Combinational trips (Trip1-12/14 via *TRIPSEL)
 } PWM_DigitalCompareTripInput;
 
 //*****************************************************************************
@@ -1196,10 +1197,6 @@ typedef enum
 //! Combinational Trip 14 input
 //!
 #define PWM_DC_COMBINATIONAL_TRIPIN14  0x2000U
-//! Combinational Trip 15 input
-//!
-#define PWM_DC_COMBINATIONAL_TRIPIN15  0x4000U
-
 //*****************************************************************************
 //
 //! Values that can be passed to PWM_setDigitalCompareBlankingEvent() as the

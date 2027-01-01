@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 DMA driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Macro definitions, enum definitions
+// - 2026-12-18:
+// 1. Rename I2C DMA triggers from I2C0 and I2C1 to I2CA and I2CB.
 //
 //###########################################################################
 
@@ -168,8 +170,8 @@ typedef enum
     DMA_TRIGGER_LINATX     = 117,
     DMA_TRIGGER_LINARX     = 118,
 
-    DMA_TRIGGER_I2C0TX     = 123,
-    DMA_TRIGGER_I2C0RX     = 125,
+    DMA_TRIGGER_I2CATX     = 123,
+    DMA_TRIGGER_I2CARX     = 125,
 
     DMA_TRIGGER_FLB1INT    = 127,
     DMA_TRIGGER_FLB2INT    = 128,
@@ -180,8 +182,8 @@ typedef enum
     DMA_TRIGGER_CANAIF2    = 168,
     DMA_TRIGGER_CANAIF3    = 169,
 
-    DMA_TRIGGER_I2C1RX     = 170,
-    DMA_TRIGGER_I2C1TX     = 171,
+    DMA_TRIGGER_I2CBRX     = 170,
+    DMA_TRIGGER_I2CBTX     = 171,
 } DMA_Trigger;
 
 

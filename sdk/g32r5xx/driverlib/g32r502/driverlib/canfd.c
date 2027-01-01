@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 CANFD driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -47,12 +47,21 @@
 // 1. Modified macro definitions and module naming and offsets.
 // - 2026-08-21:
 // 1. Add per-function banner comments in can.c style (comment only).
+// - 2026-12-18:
+// 1. Keep function-name banners and drop implementation-side Javadoc and the
+//    CANFD_isBaseValid definition.
+// 2. Add CANFD_wideMessageMarkerEnable and CANFD_isWideMessageMarkerEnable.
+// 3. Mask the timestamp select to two bits in CANFD_config.
+// 4. Bracket CANFD_clearWakeStatus and CANFD_requestClockStop with write
+//    protection.
+// 5. Mark the DLC and message-object size tables const.
 //
 //###########################################################################
-
-/* ========================================================================== */
-/*                             Include Files                                  */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Include Files
+//
+//*****************************************************************************
 
 #include <stdint.h>
 #include "inc/stw_types.h"
@@ -60,13 +69,15 @@
 #include "canfd.h"
 #include "debug.h"
 
-/* ========================================================================== */
-/*                           Macros & Typedefs                                */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Macros & Typedefs
+//
+//*****************************************************************************
 
-/**
- * \brief  Mask and shift for Tx Buffers elements.
- */
+//
+// Mask and shift for Tx Buffers elements.
+//
 #define CANFD_MSGRAM_TX_BUFFER_ELEM_ID_SHIFT                           (0U)
 #define CANFD_MSGRAM_TX_BUFFER_ELEM_ID_MASK                            (0x1FFFFFFFU)
 #define CANFD_MSGRAM_TX_BUFFER_ELEM_RTR_SHIFT                          (29U)
@@ -86,9 +97,9 @@
 #define CANFD_MSGRAM_TX_BUFFER_ELEM_MM_SHIFT                           (24U)
 #define CANFD_MSGRAM_TX_BUFFER_ELEM_MM_MASK                            (0xFF000000U)
 
-/**
- * \brief  Mask and shift for Rx Buffers elements.
- */
+//
+// Mask and shift for Rx Buffers elements.
+//
 #define CANFD_MSGRAM_RX_BUFFER_ELEM_ID_SHIFT                           (0U)
 #define CANFD_MSGRAM_RX_BUFFER_ELEM_ID_MASK                            (0x1FFFFFFFU)
 #define CANFD_MSGRAM_RX_BUFFER_ELEM_RTR_SHIFT                          (29U)
@@ -110,9 +121,9 @@
 #define CANFD_MSGRAM_RX_BUFFER_ELEM_ANMF_SHIFT                         (31U)
 #define CANFD_MSGRAM_RX_BUFFER_ELEM_ANMF_MASK                          (0x80000000U)
 
-/**
- * \brief  Mask and shift for Standard Message ID Filter Elements.
- */
+//
+// Mask and shift for Standard Message ID Filter Elements.
+//
 #define CANFD_MSGRAM_STD_ID_FILTER_SFID2_SHIFT                         (0U)
 #define CANFD_MSGRAM_STD_ID_FILTER_SFID2_MASK                          (0x000003FFU)
 #define CANFD_MSGRAM_STD_ID_FILTER_SFID1_SHIFT                         (16U)
@@ -122,9 +133,9 @@
 #define CANFD_MSGRAM_STD_ID_FILTER_SFT_SHIFT                           (30U)
 #define CANFD_MSGRAM_STD_ID_FILTER_SFT_MASK                            (0xC0000000U)
 
-/**
- * \brief  Extended Message ID Filter Element.
- */
+//
+// Extended Message ID Filter Element.
+//
 #define CANFD_MSGRAM_EXT_ID_FILTER_EFID2_SHIFT                        (0U)
 #define CANFD_MSGRAM_EXT_ID_FILTER_EFID2_MASK                         (0x1FFFFFFFU)
 #define CANFD_MSGRAM_EXT_ID_FILTER_EFID1_SHIFT                        (0U)
@@ -134,14 +145,14 @@
 #define CANFD_MSGRAM_EXT_ID_FILTER_EFT_SHIFT                          (30U)
 #define CANFD_MSGRAM_EXT_ID_FILTER_EFT_MASK                           (0xC0000000U)
 
-/**
- * \brief  Loop timeout for CANFD_init sleep/INIT polling.
- */
+//
+// Loop timeout for CANFD_init sleep/INIT polling.
+//
 #define CANFD_INIT_TIMEOUT_COUNT                                      (0x000FFFFFU)
 
-/**
- * \brief  Mask and shift for Tx Event FIFO elements.
- */
+//
+// Mask and shift for Tx Event FIFO elements.
+//
 #define CANFD_MSGRAM_TX_EVENT_FIFO_ELEM_ID_SHIFT                      (0U)
 #define CANFD_MSGRAM_TX_EVENT_FIFO_ELEM_ID_MASK                       (0x1FFFFFFFU)
 #define CANFD_MSGRAM_TX_EVENT_FIFO_ELEM_RTR_SHIFT                     (29U)
@@ -163,105 +174,52 @@
 #define CANFD_MSGRAM_TX_EVENT_FIFO_ELEM_MM_SHIFT                      (24U)
 #define CANFD_MSGRAM_TX_EVENT_FIFO_ELEM_MM_MASK                       (0xFF000000U)
 
-/* ========================================================================== */
-/*                         Structures and Enums                               */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Structures and Enums
+//
+//*****************************************************************************
 
-/* None */                               
+/* None */
 
-/* ========================================================================== */
-/*                 Internal Function Declarations                             */
-/* ========================================================================== */
-
-/**
- * \brief   This API will unblock write access to write protected registers.
- *
- * \param   baseAddr        Base Address of the CANFD Registers.
- *
- * \return  None.
- */
+//*****************************************************************************
+//
+// Internal Function Declarations
+//
+//*****************************************************************************
 static void CANFD_writeProtectedRegAccessUnlock(uint32_t baseAddr);
-
-/**
- * \brief   This API will block write access to write protected registers.
- *
- * \param   baseAddr        Base Address of the CANFD Registers.
- *
- * \return  None.
- */
 static void CANFD_writeProtectedRegAccessLock(uint32_t baseAddr);
-
-/**
- * \brief   This API will read the message object from Message RAM.
- *
- * \param   baseAddr        Base Address of the CANFD Registers.
- * \param   elemAddr        Address of the message object.
- * \param   elem            Message Object.
- *                          Refer struct #CANFD_RxBufElement.
- *
- * \return  None.
- */
 static void CANFD_readMsg(uint32_t           baseAddr,
                          uint32_t           elemAddr,
-                         CANFD_RxBufElement *elem);                        
-
-/**
- * \brief   This API will write the message object to Message RAM.
- *
- * \param   baseAddr        Base Address of the CANFD Registers.
- * \param   elemAddr        Address of the message object.
- * \param   elem            Message Object.
- *                          Refer struct #CANFD_TxBufElement.
- *
- * \return  None.
- */
+                         CANFD_RxBufElement *elem);
 static void CANFD_writeMsg(uint32_t                 baseAddr,
                           uint32_t                 elemAddr,
                           const CANFD_TxBufElement *elem);
-
-/**
- * \brief   This API will return payload depending on 'dlc'  field.
- *
- * \param   dlc             Data Length Code.
- *
- * \return  data size       Size of the payload.
- */
 static uint32_t CANFD_getDataSize(uint32_t dlc);
 
-/* ========================================================================== */
-/*                            Global Variables                                */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Global Variables
+//
+//*****************************************************************************
 
-/**
- * \brief  Array that stores Data Size in bytes 
- */
-static uint32_t dataSize[16] = {0,  1,  2,  3,  4,  5,  6,  7,
+//
+// Array that stores Data Size in bytes
+//
+static const uint32_t dataSize[16] = {0,  1,  2,  3,  4,  5,  6,  7,
                                 8, 12, 16, 20, 24, 32, 48, 64};
 
-/**
- * \brief  Array that stores Element Size in words
- */
-static uint32_t objSize[8] = {4, 5, 6, 7, 8, 10, 14, 18}; 
-
-/* ========================================================================== */
-/*                          Function Definitions                              */
-/* ========================================================================== */
-
+//
+// Array that stores Element Size in words
+//
+static const uint32_t objSize[8] = {4, 5, 6, 7, 8, 10, 14, 18};
 
 //*****************************************************************************
 //
-// CANFD_isBaseValid
+// Function Definitions
 //
 //*****************************************************************************
-#ifdef DEBUG
-static inline bool
-CANFD_isBaseValid(uint32_t baseAddr)
-{
-return(
-           (baseAddr == CANFDA_DRIVER_BASE)
-          );  
-}
-#endif
+
 
 //*****************************************************************************
 //
@@ -358,6 +316,39 @@ uint32_t CANFD_getOpMode(uint32_t baseAddr)
     ASSERT(CANFD_isBaseValid(baseAddr));
 
     return(HW_RD_FIELD32(baseAddr + CANFD_CCCR, CANFD_CCCR_INIT));
+}
+
+//*****************************************************************************
+//
+// CANFD_wideMessageMarkerEnable
+//
+//*****************************************************************************
+void CANFD_wideMessageMarkerEnable(uint32_t baseAddr, uint32_t enable)
+{
+    //
+    // Check the arguments.
+    //
+    ASSERT(CANFD_isBaseValid(baseAddr));
+    ASSERT((enable == 0U) || (enable == 1U));
+
+    CANFD_writeProtectedRegAccessUnlock(baseAddr);
+    HW_WR_FIELD32(baseAddr + CANFD_CCCR, CANFD_CCCR_WMM, enable);
+    CANFD_writeProtectedRegAccessLock(baseAddr);
+}
+
+//*****************************************************************************
+//
+// CANFD_isWideMessageMarkerEnable
+//
+//*****************************************************************************
+uint32_t CANFD_isWideMessageMarkerEnable(uint32_t baseAddr)
+{
+    //
+    // Check the arguments.
+    //
+    ASSERT(CANFD_isBaseValid(baseAddr));
+
+    return(HW_RD_FIELD32(baseAddr + CANFD_CCCR, CANFD_CCCR_WMM));
 }
 
 //*****************************************************************************
@@ -501,15 +492,9 @@ int32_t CANFD_config(uint32_t baseAddr, const CANFD_ConfigParams *configParams)
     if((CANFD_TSCC_TCP_MAX >= configParams->tsPrescalar) &&
         (CANFD_TOCC_TOP_MAX >= configParams->timeoutPreload))
     {
-        uint32_t tsSelect = configParams->tsSelect;
+        uint32_t tsSelect = configParams->tsSelect & 0x3U;
 
-        /* TSCC.TSS value 10b: use internal counter; external TS is via ERM. */
-        if (tsSelect == 2U)
-        {
-            tsSelect = 1U;
-        }
-
-        /* Configure internal time-stamp counter */
+        /* Configure Timestamp Counter Select */
         HW_WR_FIELD32(baseAddr + CANFD_TSCC, CANFD_TSCC_TSS, tsSelect);
         HW_WR_FIELD32(baseAddr + CANFD_TSCC,
                       CANFD_TSCC_TCP,
@@ -1942,9 +1927,11 @@ void CANFD_eccClearIntrStatus(uint32_t baseAddr, uint32_t errType)
     }
 }
 
-/* ========================================================================== */
-/*                          Advance Functions                                 */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Advance Functions
+//
+//*****************************************************************************
 
 //*****************************************************************************
 //
@@ -2158,9 +2145,11 @@ uint32_t CANFD_getExtIDANDMask(uint32_t baseAddr)
     return(HW_RD_FIELD32(baseAddr + CANFD_XIDAM, CANFD_XIDAM_EIDM));
 }
 
-/* ========================================================================== */
-/*                          Internal Functions                                */
-/* ========================================================================== */
+//*****************************************************************************
+//
+// Internal Functions
+//
+//*****************************************************************************
 
 //*****************************************************************************
 //
@@ -2527,7 +2516,9 @@ void CANFD_clearWakeStatus(uint32_t baseAddr)
     (void)baseAddr;
 
     /* Write-1-to-clear: only need to write 1 to bit0, hardware auto-clears */
+    WRPRT_DISABLE;
     HWREG(SYSCTL_BASE + SYSCTL_O_CANFDWAKESTATUSCLR) = SYSCTL_CANFDWAKESTATUSCLR_CLEAR;
+    WRPRT_ENABLE;
 }
 
 //*****************************************************************************
@@ -2556,8 +2547,10 @@ void CANFD_requestClockStop(uint32_t baseAddr)
      * Clock-stop request lives in SYSCTL, not the CANFD peripheral window.
      * Write KEY field to bits [31:16] and set REQ.
      */
+    WRPRT_DISABLE;
     HWREG(SYSCTL_BASE + SYSCTL_O_CANFDCLKSTOPREQ) =
         SYSCTL_CANFDCLKSTOPREQ_KEY | SYSCTL_CANFDCLKSTOPREQ_REQ;
+    WRPRT_ENABLE;
 }
 
 //*****************************************************************************

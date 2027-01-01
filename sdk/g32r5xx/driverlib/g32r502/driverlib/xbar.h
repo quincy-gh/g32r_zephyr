@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 X-BAR driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,9 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Macro definitions, enum definitions, function naming
+// - 2026-12-18:
+// 1. Rename the ADCAEVT3 and ADCAEVT4 X-BAR muxes that select ADCC events.
+// 2. Lock the output and PWM X-BARs with the LOCK field instead of the key mask.
 //
 //###########################################################################
 
@@ -884,7 +887,7 @@ XBAR_lockOutput(void)
 
     HWREG(OUTPUTXBAR_BASE + XBAR_O_OUTPUTLOCK) =
         ((uint32_t)0x5A5A << XBAR_OUTPUTLOCK_KEY_S) |
-        (uint32_t)XBAR_OUTPUTLOCK_KEY_M;
+        (uint32_t)XBAR_OUTPUTLOCK_LOCK;
 
     WRPRT_ENABLE;
 }
@@ -909,7 +912,7 @@ XBAR_lockPWM(void)
 
     HWREG(PWMXBAR_BASE + XBAR_O_TRIPLOCK) =
         ((uint32_t)0x5A5A << XBAR_TRIPLOCK_KEY_S) |
-        (uint32_t)XBAR_TRIPLOCK_KEY_M;
+        (uint32_t)XBAR_TRIPLOCK_LOCK;
 
     WRPRT_ENABLE;
 }

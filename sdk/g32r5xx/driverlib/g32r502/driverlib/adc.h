@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 ADC driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -48,6 +48,13 @@
 // 2. ADC_readResult() function return value, ADC_setSOCPriority() function register
 //   reading method, ADC_readPPBResult() function return value, ADC_setInterruptSource()
 //   function content
+// - 2026-12-18:
+// 1. Restore ADC_getTemperatureC and ADC_getTemperatureK. They return
+//    ADC_TEMPSENSOR_UNAVAILABLE_C when the OTP trim key is not valid.
+// 2. Describe ADC_REFERENCE_3_3V as the internal 1.65 V buffer and
+//    ADC_REFERENCE_2_5V as the internal 2.5 V buffer.
+// 3. Document the acquisition window as SYSCLK cycles, with AHBCLK equal to
+//    SYSCLK under the default device clock setup.
 //
 //###########################################################################
 
@@ -102,6 +109,21 @@ extern "C"
 
 #define ADC_PPBTRIP_MASK     ((uint32_t)ADC_PPB1TRIPHI_LIMITHI_M |            \
                               (uint32_t)ADC_PPB1TRIPHI_HSIGN)
+
+//! OTP address of the temperature sensor intercept.
+#define ADC_OTP_TS_OFFSET_ADDR          0x0810BA80UL
+
+//! OTP address of the temperature sensor slope.
+#define ADC_OTP_TS_SLOPE_ADDR           0x0810BA84UL
+
+//! OTP address of the temperature sensor scheme validity key.
+#define ADC_OTP_TS_SCHEME_KEY_ADDR      0x0810BA8CUL
+
+//! Expected value at ADC_OTP_TS_SCHEME_KEY_ADDR for the new TS scheme.
+#define ADC_OTP_TS_SCHEME_KEY_VALUE     0x55AAUL
+
+//! Returned by ADC_getTemperatureC/K when the TS scheme key is not programmed.
+#define ADC_TEMPSENSOR_UNAVAILABLE_C    ((int16_t)(-32768))
 
 #ifndef DOXYGEN_PDF_IGNORE
 //*****************************************************************************
@@ -347,8 +369,8 @@ typedef enum
 //*****************************************************************************
 typedef enum
 {
-    ADC_REFERENCE_3_3V = 0U,  //!< 3.3 V (Eval default / offset trim select)
-    ADC_REFERENCE_2_5V = 1U   //!< 2.5 V offset trim select (ANAREFCTL has no voltage rung on G32R502)
+    ADC_REFERENCE_3_3V = 0U,  //!< Internal 1.65 V buffer (full-scale ~3.3 V) / offset trim select
+    ADC_REFERENCE_2_5V = 1U   //!< Internal 2.5 V buffer / offset trim select
 } ADC_ReferenceVoltage;
 
 //*****************************************************************************
@@ -473,8 +495,9 @@ ADC_setPrescaler(uint32_t base, ADC_ClkPrescale clkPrescale)
 //! the number identifying the pin between 0 and 15 inclusive.
 //!
 //! The \e sampleWindow parameter is the acquisition window duration in SYSCLK
-//! cycles. It should be a value between 1 and 512 cycles inclusive. The
-//! selected duration must be at least as long as one ADCCLK cycle. Also, the
+//! cycles (AHBCLK equals SYSCLK under the default device clock setup). It
+//! should be a value between 1 and 512 cycles inclusive. The selected
+//! duration must be at least as long as one ADCCLK cycle. Also, the
 //! datasheet will specify a minimum window duration requirement in
 //! nanoseconds.
 //!
@@ -1937,19 +1960,105 @@ ADC_disableContinuousMode(uint32_t base, ADC_IntNumber adcIntNum)
 
 //*****************************************************************************
 //
+//! Converts temperature from sensor reading to degrees C
+//!
+//! \param tempResult is the raw ADC conversion result from the temp sensor.
+//! \param vref is the reference voltage being used (for example 3.3 for 3.3V).
+//!
+//! This function converts a temperature sensor reading to degrees C.
+//! Production-test calibration uses a 2.5V reference; \b vref scales the
+//! sample when a different VREF is used. Intercept and slope are read from
+//! OTP at \b ADC_OTP_TS_OFFSET_ADDR and \b ADC_OTP_TS_SLOPE_ADDR.
+//!
+//! \note Conversion is performed only if the word at
+//! \b ADC_OTP_TS_SCHEME_KEY_ADDR equals \b ADC_OTP_TS_SCHEME_KEY_VALUE.
+//! Otherwise this function returns \b ADC_TEMPSENSOR_UNAVAILABLE_C and does
+//! not use the intercept or slope OTP words.
+//!
+//! \note This function does not set the reference mode. Reference mode can be
+//! set using ADC_setVREF().
+//!
+//! \return Returns the temperature in degrees C, or
+//! \b ADC_TEMPSENSOR_UNAVAILABLE_C if the TS scheme key is invalid.
+//
+//*****************************************************************************
+static inline int16_t
+ADC_getTemperatureC(uint16_t tempResult, float32_t vref)
+{
+    float32_t temp;
+    int32_t intercept;
+    int32_t slope;
+
+    //
+    // New TS scheme is valid only when the OTP key is programmed.
+    //
+    if(HWREG(ADC_OTP_TS_SCHEME_KEY_ADDR) != ADC_OTP_TS_SCHEME_KEY_VALUE)
+    {
+        return(ADC_TEMPSENSOR_UNAVAILABLE_C);
+    }
+
+    //
+    // Scale the reading to the 2.5V production-test reference.
+    //
+    temp = (float32_t)tempResult * (vref / 2.5F);
+
+    intercept = (int32_t)HWREG(ADC_OTP_TS_OFFSET_ADDR);
+    slope     = (int32_t)HWREG(ADC_OTP_TS_SLOPE_ADDR);
+
+    //
+    // Slope must be non-zero.
+    //
+    ASSERT(slope != 0);
+
+    return((int16_t)((((int32_t)temp - intercept) * 4096) / slope));
+}
+
+//*****************************************************************************
+//
+//! Converts temperature from sensor reading to degrees K
+//!
+//! \param tempResult is the raw ADC conversion result from the temp sensor.
+//! \param vref is the reference voltage being used (for example 3.3 for 3.3V).
+//!
+//! This function converts a temperature sensor reading to degrees K using the
+//! same OTP scheme gate and conversion as ADC_getTemperatureC().
+//!
+//! \note If ADC_getTemperatureC() returns \b ADC_TEMPSENSOR_UNAVAILABLE_C,
+//! this function returns the same value and does not add 273.
+//!
+//! \return Returns the temperature in degrees K, or
+//! \b ADC_TEMPSENSOR_UNAVAILABLE_C if the TS scheme key is invalid.
+//
+//*****************************************************************************
+static inline int16_t
+ADC_getTemperatureK(uint16_t tempResult, float32_t vref)
+{
+    int16_t tempC;
+
+    tempC = ADC_getTemperatureC(tempResult, vref);
+    if(tempC == ADC_TEMPSENSOR_UNAVAILABLE_C)
+    {
+        return(ADC_TEMPSENSOR_UNAVAILABLE_C);
+    }
+
+    return((int16_t)(tempC + 273));
+}
+
+//*****************************************************************************
+//
 //! Configures the ADC module's reference mode and offset trim
 //!
 //! \param refMode is the reference mode being used (\b ADC_REFERENCE_INTERNAL
 //!        or \b ADC_REFERENCE_EXTERNAL).
 //! \param refVoltage is the reference voltage being used
-//!        (\b ADC_REFERENCE_2_5V or \b ADC_REFERENCE_3_3V). This is ignored
-//!        when the reference mode is external.
+//!        (\b ADC_REFERENCE_2_5V or \b ADC_REFERENCE_3_3V).
 //!
 //! This function configures the shared ADC reference mode and loads the
 //! corresponding offset trim through the ADCA trim path used by the device.
 //!
-//! \note When the \e refMode parameter is \b ADC_REFERENCE_EXTERNAL, the value
-//! of the \e refVoltage parameter has no effect on the operation of the ADC.
+//! \note Call at least once after device reset. Configures ANAREFCTL (mode and
+//!       voltage select for ADCA/ADCC together) and loads ADCOFFTRIM. Do not
+//!       write ANAREFCTL directly from application code.
 //!
 //! \return None.
 //
@@ -1965,14 +2074,10 @@ ADC_setVREF(ADC_ReferenceMode refMode,
 //! \param refMode is the reference mode being used (\b ADC_REFERENCE_INTERNAL
 //!        or \b ADC_REFERENCE_EXTERNAL).
 //! \param refVoltage is the reference voltage being used
-//!        (\b ADC_REFERENCE_2_5V or \b ADC_REFERENCE_3_3V). This is ignored
-//!        when the reference mode is external.
+//!        (\b ADC_REFERENCE_2_5V or \b ADC_REFERENCE_3_3V).
 //!
 //! This function loads the offset trims of all the ADC instances available in
 //! a device.
-//!
-//! \note When the \e refMode parameter is \b ADC_REFERENCE_EXTERNAL, the value
-//! of the \e refVoltage parameter has no effect on the operation of the ADC.
 //!
 //! \return None.
 //

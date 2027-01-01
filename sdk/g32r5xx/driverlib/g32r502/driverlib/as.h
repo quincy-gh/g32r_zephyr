@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 driver for Analog System Control.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -47,6 +47,11 @@
 // 1. Partial comments, macro definitions, module names, enum names,
 //   and some function names.
 // 2. Deleted some API functions.
+// - 2026-12-18:
+// 1. Add parameterless AS_setAnalogReferenceInternal and
+//    AS_setAnalogReferenceExternal for the shared ADCA and ADCC source.
+// 2. Rename the voltage-rung helpers to AS_setAnalogReference2P5 and
+//    AS_setAnalogReference1P65, and update both references together.
 //
 //###########################################################################
 
@@ -85,6 +90,8 @@ extern "C"
 // Defines used for setting AnalogReference functions.
 // AS_setAnalogReferenceInternal()
 // AS_setAnalogReferenceExternal()
+// AS_setAnalogReference2P5()
+// AS_setAnalogReference1P65()
 //
 //*****************************************************************************
 #define AS_VREFHIA  AS_ANAREFCTL_ANAREFASEL_M //!< VREFHIA
@@ -141,6 +148,15 @@ typedef enum
     AS_CMPLPMUX_SELECT_3 = 6U,  //!< CMPLPMUX select 3
     AS_CMPLPMUX_SELECT_4 = 9U,  //!< CMPLPMUX select 4
 } AS_CMPLPMuxSelect;
+
+//*****************************************************************************
+//
+//! AS_getInductorFaultStatus &  AS_getSwitchSequenceStatus used
+//! for function AS_enableDCDC().
+//
+//*****************************************************************************
+static inline bool AS_getInductorFaultStatus(void);
+static inline bool AS_getSwitchSequenceStatus(void);
 
 //*****************************************************************************
 //
@@ -217,39 +233,55 @@ AS_disableTemperatureSensor(void)
 
 //*****************************************************************************
 //
-//! Set the analog voltage reference selection to internal.
+//! Set both ADC A and ADC C analog references to the internal source.
 //!
-//! \param reference is the analog reference.
-//!
-//! The parameter \e reference can be a combination of the following values:
-//!
-//! - \b AS_VREFHIA
-//! - \b AS_VREFHIC
+//! On G32R502, the ADC A and ADC C reference sources are tied together.
+//! Calling this function sets both of them.
 //!
 //! \return None.
 //
 //*****************************************************************************
 static inline void
-AS_setAnalogReferenceInternal(uint16_t reference)
+AS_setAnalogReferenceInternal(void)
 {
-    ASSERT((reference & (
-                         AS_VREFHIA |
-                         AS_VREFHIC
-                        )) == reference);
-
     WRPRT_DISABLE;
 
     //
-    // Write selection to the Analog Internal Reference Select field.
+    // Select the internal reference for ADC A and ADC C.
     //
-    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) &= ~reference;
+    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) &=
+        (uint16_t)~(AS_VREFHIA | AS_VREFHIC);
 
     WRPRT_ENABLE;
 }
 
 //*****************************************************************************
 //
-//! Set the analog voltage reference selection to external.
+//! Set both ADC A and ADC C analog references to the external source.
+//!
+//! On G32R502, the ADC A and ADC C reference sources are tied together.
+//! Calling this function sets both of them.
+//!
+//! \return None.
+//
+//*****************************************************************************
+static inline void
+AS_setAnalogReferenceExternal(void)
+{
+    WRPRT_DISABLE;
+
+    //
+    // Select the external reference for ADC A and ADC C.
+    //
+    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) |=
+        (uint16_t)(AS_VREFHIA | AS_VREFHIC);
+
+    WRPRT_ENABLE;
+}
+
+//*****************************************************************************
+//
+//! Set the internal analog voltage reference selection to 2.5V.
 //!
 //! \param reference is the analog reference.
 //!
@@ -258,23 +290,61 @@ AS_setAnalogReferenceInternal(uint16_t reference)
 //! - \b AS_VREFHIA
 //! - \b AS_VREFHIC
 //!
+//! On G32R502, ADCA and ADCC share VREFH; both are updated together.
+//!
 //! \return None.
 //
 //*****************************************************************************
-static inline void
-AS_setAnalogReferenceExternal(uint16_t reference)
+static inline void AS_setAnalogReference2P5(uint16_t reference)
 {
     ASSERT((reference & (
                          AS_VREFHIA |
                          AS_VREFHIC
                         )) == reference);
 
+    reference = (uint16_t)(AS_VREFHIA | AS_VREFHIC);
+
     WRPRT_DISABLE;
 
     //
-    // Write selection to the Analog External Reference Select field.
+    // Write selection to the Analog Voltage Reference Select bit.
     //
-    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) |= reference;
+    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) |= (reference << 8U);
+
+    WRPRT_ENABLE;
+}
+
+//*****************************************************************************
+//
+//! Set the internal analog voltage reference selection to 1.65V.
+//!
+//! \param reference is the analog reference.
+//!
+//! The parameter \e reference can be a combination of the following values:
+//!
+//! - \b AS_VREFHIA
+//! - \b AS_VREFHIC
+//!
+//! On G32R502, ADCA and ADCC share VREFH; both are updated together.
+//!
+//! \return None.
+//
+//*****************************************************************************
+static inline void AS_setAnalogReference1P65(uint16_t reference)
+{
+    ASSERT((reference & (
+                         AS_VREFHIA |
+                         AS_VREFHIC
+                        )) == reference);
+
+    reference = (uint16_t)(AS_VREFHIA | AS_VREFHIC);
+
+    WRPRT_DISABLE;
+
+    //
+    // Write selection to the Analog Voltage Reference Select bit.
+    //
+    HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) &= ~(reference << 8U);
 
     WRPRT_ENABLE;
 }

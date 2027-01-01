@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R501 system control driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -48,21 +48,29 @@
 // 2. Content of the SysCtl_pollX1Counter() function,
 //    content of the SysCtl_selectXTAL() function
 // 3. Added function SysCtl_getAPBClock()
+// - 2026-12-18:
+// 1. Declare "r1", "cc", and "memory" clobbers on the clock-source delay
+//    and SysCtl_delay, and wrap SYSCTL_CLKSRCCTL1_DELAY in do/while(0).
+// 2. Restore write protection around the oscillator switch in
+//    SysCtl_selectOscSource.
 //
 //###########################################################################
 
 #include "sysctl.h"
 #include "dccomp.h"
 
-#define SYSCTL_CLKSRCCTL1_DELAY()   {__asm volatile ( \
-                                    "MOV R1,LR \n" \
-                                    "MOV LR,#149 \n" \
-                                    "1: \n" \
-                                    "NOP \n" \
-                                    "SUBS LR, LR, #1 \n" \
-                                    "BNE 1b \n" \
-                                    "MOV LR,R1 \n" \
-                                    ::: "r1", "lr", "cc");}
+#define SYSCTL_CLKSRCCTL1_DELAY()   do { __asm volatile ( \
+                                            "MOV R1, LR \n" \
+                                            "MOV LR, #149 \n" \
+                                            "1: \n" \
+                                            "NOP \n" \
+                                            "SUBS LR, LR, #1 \n" \
+                                            "BNE 1b \n" \
+                                            "MOV LR, R1 \n" \
+                                            : \
+                                            : \
+                                            : "r1", "cc", "memory" \
+                                        ); } while (0)
 
 //*****************************************************************************
 //
@@ -75,20 +83,22 @@ void SysCtl_delay(uint32_t count)
 {
     __asm volatile
     (
-                                          "MOV R1, LR \n"
-                                          "MOV LR, R0 \n"
-           "delay_loop: \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "SUBS LR, LR, #1 \n"
-                                          "BNE delay_loop \n"
-            "delay_end: \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "MOV LR, R1 \n"
-                                          ::: "r1", "lr", "cc"
+        "MOV   R1, LR \n"
+        "MOV   LR, R0 \n"
+        "delay_loop: \n"
+        "NOP \n"
+        "NOP \n"
+        "NOP \n"
+        "NOP \n"
+        "SUBS LR, LR, #1 \n"
+        "BNE delay_loop \n"
+        "delay_end: \n"
+        "NOP \n"
+        "NOP \n"
+        "MOV   LR, R1 \n"
+        :
+        :
+        : "r1", "cc", "memory"
     );
 }
 
@@ -590,14 +600,18 @@ SysCtl_selectOscSource(uint32_t oscSource)
             //
             // Select XTAL in crystal mode and wait for it to power up
             //
+            WRPRT_ENABLE;
             SysCtl_selectXTAL();
+            WRPRT_DISABLE;
             break;
 
         case SYSCTL_OSCSRC_XTAL_SE:
             //
             // Select XTAL in single-ended mode and wait for it to power up
             //
+            WRPRT_ENABLE;
             SysCtl_selectXTALSingleEnded();
+            WRPRT_DISABLE;
             break;
 
         case SYSCTL_OSCSRC_OSC1:

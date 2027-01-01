@@ -4,9 +4,9 @@
 //
 // TITLE:   Definitions for the CANFDSS registers.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Retain CANFDSS register definitions for G32R502 CANFD.
+// - 2026-12-18:
+// 1. Add the CANFD_CCCR_WMM shift and mask.
 //
 //###########################################################################
 
@@ -211,6 +213,9 @@ extern "C"
 
 #define CANFD_CCCR_BRSE_SHIFT                               (9U)
 #define CANFD_CCCR_BRSE_MASK                                (0x00000200U)
+
+#define CANFD_CCCR_WMM_SHIFT                                (11U)
+#define CANFD_CCCR_WMM_MASK                                 (0x00000800U)
 
 #define CANFD_CCCR_PXHD_SHIFT                               (12U)
 #define CANFD_CCCR_PXHD_MASK                                (0x00001000U)

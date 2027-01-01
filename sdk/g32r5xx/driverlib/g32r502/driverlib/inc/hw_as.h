@@ -4,9 +4,9 @@
 //
 // TITLE:   Definitions for the AS registers.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Some comments, macro definitions (register and bit-field naming) were changed.
+// - 2026-12-18:
+// 1. Add shift and mask macros for AS_ANAREFCTL_ANAREFC2P5SEL.
 //
 //###########################################################################
 
@@ -99,7 +101,9 @@
 #define AS_ANAREFCTL_ANAREFCSEL_M    0x4U     // Analog reference C mode select.
 #define AS_ANAREFCTL_ANAREFA2P5SEL_S 8U
 #define AS_ANAREFCTL_ANAREFA2P5SEL_M 0x300U   // Analog reference A 2.5V select.
-#define AS_ANAREFCTL_ANAREFC2P5SEL   0x400U   // Analog reference C 2.5V select.
+#define AS_ANAREFCTL_ANAREFC2P5SEL_S 10U
+#define AS_ANAREFCTL_ANAREFC2P5SEL_M 0x400U   // Analog reference C 2.5V select.
+#define AS_ANAREFCTL_ANAREFC2P5SEL   AS_ANAREFCTL_ANAREFC2P5SEL_M
 
 //*************************************************************************************************
 //
