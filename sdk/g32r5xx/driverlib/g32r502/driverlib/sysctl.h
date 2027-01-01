@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 system control driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -51,6 +51,12 @@
 //    SysCtl_disableBootRomPrefetch, SysCtl_setBootRomLatency,
 // 3. Removed the following functions: SysCtl_isWatchdogEnabled,
 //    SysCtl_getEfuseError, SysCtl_getPIEVErrAddr
+// - 2026-12-18:
+// 1. Add SysCtl_enterIdleModeWFE, and make idle and halt use IDLE_ASM without
+//    a _DUAL_HEADERS branch.
+// 2. Bracket SysCtl_clearResetCause and SysCtl_clearExternalOscCounterValue
+//    with write protection.
+// 3. Declare "r1", "cc", and "memory" clobbers on the CANFD clock-switch delay.
 //
 //###########################################################################
 
@@ -1018,7 +1024,7 @@ SysCtl_setBootRomLatency(uint8_t latency)
 //!
 //! \param peripheral is the peripheral to reset.
 //!
-//! This function uses the SWRSTx registers to reset a specified peripheral.
+//! This function uses the SOFTPRESx registers to reset a specified peripheral.
 //! Module registers will be returned to their reset states.
 //!
 //! \note This includes registers containing trim values.
@@ -1260,7 +1266,9 @@ SysCtl_clearResetCause(uint32_t rstCauses)
     //
     // Clear the given reset reasons.
     //
+    WRPRT_DISABLE;
     HWREG(CPUSYS_BASE + SYSCTL_O_RESCCLR) = rstCauses;
+    WRPRT_ENABLE;
 }
 
 //*****************************************************************************
@@ -1406,7 +1414,9 @@ SysCtl_getExternalOscCounterValue(void)
 static inline void
 SysCtl_clearExternalOscCounterValue(void)
 {
+    WRPRT_DISABLE;
     HWREG(CLKCFG_BASE + SYSCTL_O_X1CNT) |= SYSCTL_X1CNT_CLR;
+    WRPRT_ENABLE;
 }
 
 //*****************************************************************************
@@ -1522,11 +1532,11 @@ SysCtl_turnOffOsc(uint32_t oscSource)
 
 //*****************************************************************************
 //
-//! Enters IDLE mode.
+//! Enters IDLE mode using WFI (any-interrupt wakeup path).
 //!
-//! This function puts the device into IDLE mode. The CPU clock is gated while
-//! all peripheral clocks are left running. Any enabled interrupt will wake the
-//! CPU up from IDLE mode.
+//! This function sets the low-power mode to IDLE and executes WFI. The CPU
+//! clock is gated while peripheral clocks keep running. Any enabled interrupt
+//! wakes the CPU. For the wakeup-event / WFE path, use SysCtl_enterIdleModeWFE.
 //!
 //! \return None.
 //
@@ -1537,7 +1547,7 @@ SysCtl_enterIdleMode(void)
     WRPRT_DISABLE;
 
     //
-    // Configure the device to go into IDLE mode when IDLE is executed.
+    // Configure the device to go into IDLE mode when WFI is executed.
     //
     HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) =
                 (HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) &
@@ -1545,23 +1555,54 @@ SysCtl_enterIdleMode(void)
 
     WRPRT_ENABLE;
 
-#ifndef _DUAL_HEADERS
     IDLE_ASM;
-#else
-    IDLE_ASM;
-#endif
+}
+
+//*****************************************************************************
+//
+//! Enters IDLE mode using WFE (wakeup-event path).
+//!
+//! This function sets the low-power mode to IDLE and executes WFE. Per the
+//! device low-power table, this IDLE entry is woken by a wakeup event (not
+//! any interrupt as with SysCtl_enterIdleMode / WFI).
+//!
+//! Before calling, configure the intended wakeup-event source. On Cortex-M,
+//! if the Event Register is already set, WFE may return immediately without
+//! sleeping; use SEV or peripheral events as required.
+//!
+//! \return None.
+//
+//*****************************************************************************
+static inline void
+SysCtl_enterIdleModeWFE(void)
+{
+    WRPRT_DISABLE;
+
+    //
+    // Configure the device to go into IDLE mode when WFE is executed.
+    //
+    HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) =
+                (HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) &
+                 ~(uint32_t)SYSCTL_LPMCR_LPM_M) | SYSCTL_LPM_IDLE;
+
+    WRPRT_ENABLE;
+
+    IDLE_WFE_ASM;
+    IDLE_WFE_ASM;
 }
 
 //*****************************************************************************
 //
 //! Enters HALT mode.
 //!
-//! This function puts the device into HALT mode. This will gate almost all
-//! systems and clocks and allows for the power-down of oscillators and analog
+//! This function puts the device into HALT mode using WFI. This gates almost
+//! all systems and clocks and allows power-down of oscillators and analog
 //! blocks. The watchdog may be left clocked to produce a reset. See
 //! SysCtl_enableWatchdogInHalt() to enable this. GPIOs should be
 //! configured to wake the CPU subsystem. See SysCtl_enableLPMWakeupPin().
 //!
+//! The device manual allows WFI or WFE for HALT entry; this driver uses WFI.
+//! Wakeup is by any interrupt per the low-power table.
 //!
 //! The CPU will receive an interrupt (WAKEINT) on wakeup.
 //!
@@ -1574,7 +1615,7 @@ SysCtl_enterHaltMode(void)
     WRPRT_DISABLE;
 
     //
-    // Configure the device to go into HALT mode when IDLE is executed.
+    // Configure the device to go into HALT mode when WFI is executed.
     //
     HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) =
                 (HWREG(CPUSYS_BASE + SYSCTL_O_LPMCR) &
@@ -1582,11 +1623,7 @@ SysCtl_enterHaltMode(void)
 
     WRPRT_ENABLE;
 
-#ifndef _DUAL_HEADERS
     IDLE_ASM;
-#else
-    IDLE_ASM;
-#endif
 }
 
 //*****************************************************************************
@@ -3014,14 +3051,17 @@ SysCtl_setCANFDClk(SysCtl_CANFDClkDivider divider)
                     ((uint16_t)divider << SYSCTL_AUXCLKDIVSEL_CANFDCLKDIV_S);
 
     __asm volatile (
-                    "MOV R1,LR \n" 
-                   "MOV LR,#149 \n"
-                   "1: \n"
-                   "NOP \n"
-                   "SUBS LR, LR, #1 \n"
-                   "BNE 1b \n"
-                   "MOV LR,R1 \n"
-                   );
+        "MOV R1, LR \n"
+        "MOV LR, #149 \n"
+        "1: \n"
+        "NOP \n"
+        "SUBS LR, LR, #1 \n"
+        "BNE 1b \n"
+        "MOV LR, R1 \n"
+        :
+        :
+        : "r1", "cc", "memory"
+    );
 
     WRPRT_ENABLE;
 }
@@ -3142,6 +3182,11 @@ SysCtl_getClock(uint32_t clockInHz);
 //! expected rate. If you are using the DCCOMP, you must back up its configuration
 //! before calling this function and restore it afterward.
 //! Locking PLL sequence is only done if the multipliers are updated.
+//!
+//! When the resulting SYSCLK is above 160 MHz, this function sets the core
+//! LDO to 1.15 V (\b SYSCTL_LDOVOLT_6) before enabling PLLCLK to the system.
+//! This is required for stability across the full operating temperature
+//! range. SYSCLK at or below 160 MHz does not modify the LDO setting.
 //!
 //! \note See your device errata for more details about locking the PLL.
 //!

@@ -157,6 +157,15 @@ typedef enum
 
 //*****************************************************************************
 //
+//! AS_getInductorFaultStatus &  AS_getSwitchSequenceStatus used
+//! for function AS_enableDCDC().
+//
+//*****************************************************************************
+static inline bool AS_getInductorFaultStatus(void);
+static inline bool AS_getSwitchSequenceStatus(void);
+
+//*****************************************************************************
+//
 // Prototypes for the APIs.
 //
 //*****************************************************************************

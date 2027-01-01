@@ -4,9 +4,9 @@
 //
 // TITLE:   Useful CPU defines.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2024-09-13:
 // 1. Part of the comments, including header files, macro definitions.
+// - 2026-12-18:
+// 1. Add IDLE_WFE_ASM for the WFE idle path.
 //
 //###########################################################################
 
@@ -145,7 +147,8 @@ extern "C"
 #endif
 
 //
-// Define for putting processor into a low-power mode
+// Define for putting processor into a low-power mode via WFI
+// (SysCtl_enterIdleMode / SysCtl_enterHaltMode).
 //
 #ifndef _DUAL_HEADERS
 #ifndef IDLE
@@ -154,6 +157,14 @@ extern "C"
 #endif
 #else
 #define IDLE_ASM __WFI()
+#endif
+
+//
+// Define for putting processor into a low-power mode via WFE
+// (SysCtl_enterIdleModeWFE; wakeup-event path).
+//
+#ifndef IDLE_WFE_ASM
+#define IDLE_WFE_ASM __WFE()
 #endif
 
 //*****************************************************************************

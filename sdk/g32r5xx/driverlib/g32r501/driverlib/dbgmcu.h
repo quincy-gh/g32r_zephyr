@@ -4,9 +4,9 @@
 //
 // TITLE:   Driver for DBGMCU.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -23,6 +23,14 @@
 // See the GEEHY SOFTWARE PACKAGE LICENSE for the governing permissions
 // and limitations under the License.
 // $
+//
+// Modifications:
+// - 2026-12-18:
+// 1. Rename DBGMCU_DEBUG_HALT_LINA to DBGMCU_DEBUG_HALT_LIN.
+// 2. Return device ID and revision ID from DBGMCU_getIDCode.
+// 3. Drive debug stop, global timestamp halt, real-time mode, and interrupt-run
+//    mode from DBGMCU_CFG.
+//
 //###########################################################################
 
 #ifndef DBGMCU_H
@@ -100,12 +108,12 @@ typedef enum
     DBGMCU_DEBUG_HALT_COMP7  = 0x3016U,
     DBGMCU_DEBUG_HALT_QEP1   = 0x3018U,
     DBGMCU_DEBUG_HALT_QEP2   = 0x3019U,
-    DBGMCU_DEBUG_HALT_LINA   = 0x3800U,
-    DBGMCU_DEBUG_HALT_UARTA = 0x3801U,
+    DBGMCU_DEBUG_HALT_LIN    = 0x3800U,
+    DBGMCU_DEBUG_HALT_UARTA  = 0x3801U,
     DBGMCU_DEBUG_HALT_SPIA   = 0x3802U,
     DBGMCU_DEBUG_HALT_I2C    = 0x3803U,
     DBGMCU_DEBUG_HALT_CANA   = 0x3804U,
-    DBGMCU_DEBUG_HALT_UARTB = 0x3809U,
+    DBGMCU_DEBUG_HALT_UARTB  = 0x3809U,
     DBGMCU_DEBUG_HALT_SPIB   = 0x380AU,
     DBGMCU_DEBUG_HALT_CANB   = 0x380CU,
     DBGMCU_DEBUG_HALT_FLB1   = 0x3810U,
@@ -128,24 +136,24 @@ typedef enum
 //
 //! Retrieves the DBGMCU ID code.
 //!
-//! \param eqr is a pointer to the location where the Equipment ID will be stored.
-//! \param wvr is a pointer to the location where the Wafer Version ID will be stored.
+//! \param devId is a pointer to the location where the Device ID will be stored.
+//! \param revId is a pointer to the location where the Revision ID will be stored.
 //!
-//! This function reads the DBGMCU ID code from the hardware and separates it 
-//! into the Equipment ID and the Wafer Version ID, which are stored at the 
-//! locations pointed to by eqr and wvr, respectively.
+//! This function reads the DBGMCU ID code from the hardware and separates it
+//! into the Device ID and the Revision ID, which are stored at the
+//! locations pointed to by devId and revId, respectively.
 //!
 //! \return None.
 //
 //*****************************************************************************
 static inline void
-DBGMCU_getIDCode(uint16_t *eqr, uint16_t *wvr)
+DBGMCU_getIDCode(uint16_t *devId, uint16_t *revId)
 {
-    *eqr = (uint16_t)(HWREG(DBGMCU_BASE + DBGMCU_O_IDCODE) &
-                        DBGMCU_IDCODE_EQR_M);
-    *wvr = (uint16_t)((HWREG(DBGMCU_BASE + DBGMCU_O_IDCODE) &
-                         DBGMCU_IDCODE_WVR_M) >>
-                        DBGMCU_IDCODE_WVR_S);
+    *devId = (uint16_t)(HWREG(DBGMCU_BASE + DBGMCU_O_IDCODE) &
+                        DBGMCU_IDCODE_DEV_ID_M);
+    *revId = (uint16_t)((HWREG(DBGMCU_BASE + DBGMCU_O_IDCODE) &
+                         DBGMCU_IDCODE_REV_ID_M) >>
+                        DBGMCU_IDCODE_REV_ID_S);
 }
 
 //*****************************************************************************
@@ -160,7 +168,7 @@ DBGMCU_getIDCode(uint16_t *eqr, uint16_t *wvr)
 static inline void
 DBGMCU_enableStopModeDebug(void)
 {
-    HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |= DBGMCU_CTRL_STOP_CLK_EN;
+    HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |= DBGMCU_CFG_DBG_STOP_EN;
 }
 
 //*****************************************************************************
@@ -175,7 +183,7 @@ DBGMCU_enableStopModeDebug(void)
 static inline void
 DBGMCU_disableStopModeDebug(void)
 {
-    HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &= ~DBGMCU_CTRL_STOP_CLK_EN;
+    HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &= ~DBGMCU_CFG_DBG_STOP_EN;
 }
 
 //*****************************************************************************
@@ -195,11 +203,11 @@ DBGMCU_enableGlobalTimestampHalt(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |= DBGMCU_CTRL_HALT_GTS_STOP0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |= DBGMCU_CFG_CPU0_GTS_HALT;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |= DBGMCU_CTRL_HALT_GTS_STOP1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |= DBGMCU_CFG_CPU1_GTS_HALT;
     }
 }
 
@@ -220,11 +228,11 @@ DBGMCU_disableGlobalTimestampHalt(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &= ~DBGMCU_CTRL_HALT_GTS_STOP0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &= ~DBGMCU_CFG_CPU0_GTS_HALT;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &= ~DBGMCU_CTRL_HALT_GTS_STOP1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &= ~DBGMCU_CFG_CPU1_GTS_HALT;
     }
 }
 
@@ -246,13 +254,13 @@ DBGMCU_enableRealTimeMode(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |=
-            DBGMCU_CTRL_HALT_INT_REP0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |=
+            DBGMCU_CFG_CPU0_REAL_TIME_MODE;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |=
-            DBGMCU_CTRL_HALT_INT_REP1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |=
+            DBGMCU_CFG_CPU1_REAL_TIME_MODE;
     }
 }
 
@@ -274,13 +282,13 @@ DBGMCU_disableRealTimeMode(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &=
-            ~DBGMCU_CTRL_HALT_INT_REP0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &=
+            ~DBGMCU_CFG_CPU0_REAL_TIME_MODE;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &=
-            ~DBGMCU_CTRL_HALT_INT_REP1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &=
+            ~DBGMCU_CFG_CPU1_REAL_TIME_MODE;
     }
 }
 
@@ -302,13 +310,13 @@ DBGMCU_enableIntRunMode(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |=
-            DBGMCU_CTRL_REAL_INT0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |=
+            DBGMCU_CFG_CPU0_INT_RUN_MODE;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |=
-            DBGMCU_CTRL_REAL_INT1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |=
+            DBGMCU_CFG_CPU1_INT_RUN_MODE;
     }
 }
 
@@ -330,13 +338,13 @@ DBGMCU_disableIntRunMode(DBGMCU_CoreSelect core)
 {
     if(core == DBGMCU_CORE_CPU0)
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &=
-            ~DBGMCU_CTRL_REAL_INT0;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &=
+            ~DBGMCU_CFG_CPU0_INT_RUN_MODE;
     }
     else
     {
-        HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &=
-            ~DBGMCU_CTRL_REAL_INT1;
+        HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &=
+            ~DBGMCU_CFG_CPU1_INT_RUN_MODE;
     }
 }
 
@@ -353,7 +361,7 @@ DBGMCU_disableIntRunMode(DBGMCU_CoreSelect core)
 static inline void
 DBGMCU_enableExternalTriggerOutput(void)
 {
-    HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) |= DBGMCU_CTRL_TRGIODIRSEL;
+    HWREG(DBGMCU_BASE + DBGMCU_O_CFG) |= DBGMCU_CFG_TRGOEN;
 }
 
 //*****************************************************************************
@@ -369,7 +377,7 @@ DBGMCU_enableExternalTriggerOutput(void)
 static inline void
 DBGMCU_disableExternalTriggerOutput(void)
 {
-    HWREG(DBGMCU_BASE + DBGMCU_O_CTRL) &= ~DBGMCU_CTRL_TRGIODIRSEL;
+    HWREG(DBGMCU_BASE + DBGMCU_O_CFG) &= ~DBGMCU_CFG_TRGOEN;
 }
 
 //*****************************************************************************

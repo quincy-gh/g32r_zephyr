@@ -4,9 +4,9 @@
 //
 // TITLE:   Definitions for the HRPWM registers.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Some comments, macro definitions (register and bit-field naming) were changed.
+// - 2026-12-18:
+// 1. Remove the Trip Input 15 digital-compare select macros.
 //
 //###########################################################################
 
@@ -992,7 +994,6 @@
 #define HRPWM_DCAHTSEL_TRIPIN11   0x400U    // Trip Input 11 Select to DCAH Mux
 #define HRPWM_DCAHTSEL_TRIPIN12   0x800U    // Trip Input 12 Select to DCAH Mux
 #define HRPWM_DCAHTSEL_TRIPIN14   0x2000U   // Trip Input 14 Select to DCAH Mux
-#define HRPWM_DCAHTSEL_TRIPIN15   0x4000U   // Trip Input 15 Select to DCAH Mux
 
 //*************************************************************************************************
 //
@@ -1012,7 +1013,6 @@
 #define HRPWM_DCALTSEL_TRIPIN11   0x400U    // Trip Input 11 Select to DCAL Mux
 #define HRPWM_DCALTSEL_TRIPIN12   0x800U    // Trip Input 12 Select to DCAL Mux
 #define HRPWM_DCALTSEL_TRIPIN14   0x2000U   // Trip Input 14 Select to DCAL Mux
-#define HRPWM_DCALTSEL_TRIPIN15   0x4000U   // Trip Input 15 Select to DCAL Mux
 
 //*************************************************************************************************
 //
@@ -1032,7 +1032,6 @@
 #define HRPWM_DCBHTSEL_TRIPIN11   0x400U    // Trip Input 11 Select to DCBH Mux
 #define HRPWM_DCBHTSEL_TRIPIN12   0x800U    // Trip Input 12 Select to DCBH Mux
 #define HRPWM_DCBHTSEL_TRIPIN14   0x2000U   // Trip Input 14 Select to DCBH Mux
-#define HRPWM_DCBHTSEL_TRIPIN15   0x4000U   // Trip Input 15 Select to DCBH Mux
 
 //*************************************************************************************************
 //
@@ -1052,7 +1051,6 @@
 #define HRPWM_DCBLTSEL_TRIPIN11   0x400U    // Trip Input 11 Select to DCBL Mux
 #define HRPWM_DCBLTSEL_TRIPIN12   0x800U    // Trip Input 12 Select to DCBL Mux
 #define HRPWM_DCBLTSEL_TRIPIN14   0x2000U   // Trip Input 14 Select to DCBL Mux
-#define HRPWM_DCBLTSEL_TRIPIN15   0x4000U   // Trip Input 15 Select to DCBL Mux
 
 //*************************************************************************************************
 //

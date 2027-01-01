@@ -4,8 +4,11 @@
 
 zephyr_library()
 
-# G32R5xx SDK V1.1.1 layout: driverlib under g32r5xx/. Device header and
+# G32R5xx SDK V1.1.2 layout: driverlib under g32r5xx/. Device header and
 # system_*.h sit together under device_support/<soc>/common/device/Geehy.
+# Upstream keeps system_*.h one level deeper (…/Geehy/system_eval/include/);
+# we keep them next to the device header so a single include path covers
+# both. The content is unmodified from the vendor SDK.
 # core_cm52.h comes from Zephyr cmsis_6; do not add the vendor CMSIS tree.
 # The TI-style bitfield headers are not used.
 # G32R502 is single-core and its header does not check __CORE_CPUx__.

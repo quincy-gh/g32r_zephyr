@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 system control driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -48,21 +48,31 @@
 // 2. Content of the SysCtl_pollX1Counter() function,
 //    content of the SysCtl_selectXTAL() function
 // 3. Added function SysCtl_getAPBClock()
+// - 2026-12-18:
+// 1. Declare "r1", "cc", and "memory" clobbers on the clock-source delay
+//    and SysCtl_delay, and wrap SYSCTL_CLKSRCCTL1_DELAY in do/while(0).
+// 2. Raise the core LDO to 1.15 V in SysCtl_setClock when the expected PLL
+//    output is above 160 MHz.
+// 3. Restore write protection around the oscillator switch in
+//    SysCtl_selectOscSource.
 //
 //###########################################################################
 
 #include "sysctl.h"
 #include "dccomp.h"
 
-#define SYSCTL_CLKSRCCTL1_DELAY()   {__asm volatile ( \
-                                    "MOV R1,LR \n" \
-                                    "MOV LR,#149 \n" \
-                                    "1: \n" \
-                                    "NOP \n" \
-                                    "SUBS LR, LR, #1 \n" \
-                                    "BNE 1b \n" \
-                                    "MOV LR,R1 \n" \
-                                    ::: "r1", "lr", "cc");}
+#define SYSCTL_CLKSRCCTL1_DELAY()   do { __asm volatile ( \
+                                            "MOV R1, LR \n" \
+                                            "MOV LR, #149 \n" \
+                                            "1: \n" \
+                                            "NOP \n" \
+                                            "SUBS LR, LR, #1 \n" \
+                                            "BNE 1b \n" \
+                                            "MOV LR, R1 \n" \
+                                            : \
+                                            : \
+                                            : "r1", "cc", "memory" \
+                                        ); } while (0)
 
 //*****************************************************************************
 //
@@ -75,20 +85,22 @@ void SysCtl_delay(uint32_t count)
 {
     __asm volatile
     (
-                                          "MOV R1, LR \n"
-                                          "MOV LR, R0 \n"
-           "delay_loop: \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "SUBS LR, LR, #1 \n"
-                                          "BNE delay_loop \n"
-            "delay_end: \n"
-                                          "NOP \n"
-                                          "NOP \n"
-                                          "MOV LR, R1 \n"
-                                          ::: "r1", "lr", "cc"
+        "MOV   R1, LR \n"
+        "MOV   LR, R0 \n"
+        "delay_loop: \n"
+        "NOP \n"
+        "NOP \n"
+        "NOP \n"
+        "NOP \n"
+        "SUBS LR, LR, #1 \n"
+        "BNE delay_loop \n"
+        "delay_end: \n"
+        "NOP \n"
+        "NOP \n"
+        "MOV   LR, R1 \n"
+        :
+        :
+        : "r1", "cc", "memory"
     );
 }
 
@@ -250,6 +262,12 @@ SysCtl_setClock(uint32_t config)
     uint32_t timeout;
     bool status = false;
     uint32_t mult;
+    uint32_t expectedHz;
+    uint32_t clockInHz;
+    uint32_t imult;
+    uint32_t fmult;
+    uint32_t odiv;
+    uint32_t fracHz;
 
     //
     // Check the arguments.
@@ -422,6 +440,54 @@ SysCtl_setClock(uint32_t config)
             WRPRT_ENABLE;
 
             //
+            // Estimate target SYSCLK from config (same formula as getClock).
+            // XTAL / XTAL_SE use the EVAL 20 MHz board convention; non-20 MHz
+            // crystals must rely on Device_init raising LDO via DEVICE_SYSCLK_FREQ.
+            //
+            if((config & SYSCTL_PLL_ENABLE) == SYSCTL_PLL_ENABLE)
+            {
+                if((oscSource == SYSCTL_OSCSRC_OSC2) ||
+                   (oscSource == SYSCTL_OSCSRC_OSC1))
+                {
+                    clockInHz = SYSCTL_DEFAULT_OSC_FREQ;
+                }
+                else
+                {
+                    clockInHz = 20000000U;
+                }
+
+                imult = (config & SYSCTL_IMULT_M) >> SYSCTL_IMULT_S;
+                fmult = (config & SYSCTL_FMULT_M) >> SYSCTL_FMULT_S;
+                odiv = ((config & SYSCTL_ODIV_M) >> SYSCTL_ODIV_S) + 1U;
+                fracHz = (clockInHz * fmult) / 4U;
+                expectedHz = (clockInHz * imult) + fracHz;
+
+                if(odiv != 0U)
+                {
+                    expectedHz /= odiv;
+                }
+
+                if(divSel != 0U)
+                {
+                    expectedHz /= (2U * (uint32_t)divSel);
+                }
+            }
+            else
+            {
+                expectedHz = 0U;
+            }
+
+            //
+            // Raise core LDO to 1.15 V (SYSCTL_LDOVOLT_6) when the target
+            // SYSCLK is above 160 MHz. Must run before PLLCLKEN so the CPU
+            // does not operate above 160 MHz at the default 1.1 V LDO.
+            //
+            if(expectedHz > 160000000U)
+            {
+                SysCtl_setLDOVoltage(SYSCTL_LDOVOLT_6);
+            }
+
+            //
             // Enable PLLSYSCLK is fed from system PLL clock
             //
             WRPRT_DISABLE;
@@ -590,14 +656,18 @@ SysCtl_selectOscSource(uint32_t oscSource)
             //
             // Select XTAL in crystal mode and wait for it to power up
             //
+            WRPRT_ENABLE;
             SysCtl_selectXTAL();
+            WRPRT_DISABLE;
             break;
 
         case SYSCTL_OSCSRC_XTAL_SE:
             //
             // Select XTAL in single-ended mode and wait for it to power up
             //
+            WRPRT_ENABLE;
             SysCtl_selectXTALSingleEnded();
+            WRPRT_DISABLE;
             break;
 
         case SYSCTL_OSCSRC_OSC1:

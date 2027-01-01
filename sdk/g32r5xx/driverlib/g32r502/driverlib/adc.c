@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R502 ADC driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Modified macro definitions and module naming and OTP addresses and offsets.
+// - 2026-12-18:
+// 1. Program the ADCA and ADCC 2.5 V reference selects in ADC_setVREF.
 //
 //###########################################################################
 
@@ -63,6 +65,10 @@
 #define ADC_ANAREFA_EXTERNAL                    3U
 #define ADC_ANAREFC_INTERNAL                    0U
 #define ADC_ANAREFC_EXTERNAL                    1U
+#define ADC_ANAREFA_1P65                        0U
+#define ADC_ANAREFA_2P5                         3U
+#define ADC_ANAREFC_1P65                        0U
+#define ADC_ANAREFC_2P5                         1U
 
 //
 // The following macro calculates the INL trim location in OTP memory
@@ -95,18 +101,30 @@ ADC_setVREF(ADC_ReferenceMode refMode, ADC_ReferenceVoltage refVoltage)
     //
     // ADCA and ADCC share the same VREFH source on G32R502, so configure
     // both selectors together. A-side uses 2-bit encoding while C-side uses
-    // 1-bit encoding. ANAREFCTL only selects internal vs external mode;
-    // refVoltage is used for offset trim selection only.
+    // 1-bit encoding.
     //
     analogRefCtlVal = HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL);
     analogRefCtlVal &= ~(AS_ANAREFCTL_ANAREFASEL_M |
-                         AS_ANAREFCTL_ANAREFCSEL_M);
+                         AS_ANAREFCTL_ANAREFCSEL_M |
+                         AS_ANAREFCTL_ANAREFA2P5SEL_M |
+                         AS_ANAREFCTL_ANAREFC2P5SEL_M);
     analogRefCtlVal |= (((refMode == ADC_REFERENCE_EXTERNAL) ?
                          ADC_ANAREFA_EXTERNAL : ADC_ANAREFA_INTERNAL) <<
                         AS_ANAREFCTL_ANAREFASEL_S);
     analogRefCtlVal |= (((refMode == ADC_REFERENCE_EXTERNAL) ?
                          ADC_ANAREFC_EXTERNAL : ADC_ANAREFC_INTERNAL) <<
                         AS_ANAREFCTL_ANAREFCSEL_S);
+
+    //
+    // Keep A/C voltage rung fields aligned (even in external mode) so later
+    // mode changes do not see stale 2P5 select bits.
+    //
+    analogRefCtlVal |= (((refVoltage == ADC_REFERENCE_2_5V) ?
+                         ADC_ANAREFA_2P5 : ADC_ANAREFA_1P65) <<
+                        AS_ANAREFCTL_ANAREFA2P5SEL_S);
+    analogRefCtlVal |= (((refVoltage == ADC_REFERENCE_2_5V) ?
+                         ADC_ANAREFC_2P5 : ADC_ANAREFC_1P65) <<
+                        AS_ANAREFCTL_ANAREFC2P5SEL_S);
     HWREGH(ANALOGSUBSYS_BASE + AS_O_ANAREFCTL) = analogRefCtlVal;
 
     WRPRT_ENABLE;
