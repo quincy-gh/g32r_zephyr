@@ -1,0 +1,13 @@
+# Upstream LVGL benchmark. Assets need the solo map: 640 KiB flash and
+# the 32 KiB LVGL pool in SRAM3. The AMP cpu0 map and G32R502 do not fit.
+tests:
+  g32r5.display.lvgl.benchmark:
+    tags:
+      - display
+      - spi
+      - lvgl
+      - hardware
+    harness: none
+    platform_allow:
+      - g32r501_eval/g32r501dvxt/solo
+    timeout: 180

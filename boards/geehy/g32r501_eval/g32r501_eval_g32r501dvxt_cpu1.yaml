@@ -1,0 +1,11 @@
+identifier: g32r501_eval/g32r501dvxt/cpu1
+name: G32R501 EVAL
+type: mcu
+arch: arm
+vendor: geehy
+ram: 8
+flash: 320
+toolchain:
+  - zephyr
+  - gnuarmemb
+  - armclang

@@ -1,0 +1,121 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # 与 Readme 中声明支持的 Zephyr 版本保持一致
+  ZEPHYR_REF: v4.5.0-rc1
+  ZEPHYR_SDK_VERSION: "1.0.1"
+
+jobs:
+  build:
+    name: twister build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler ninja-build gperf
+          pip install west
+
+      - name: Cache Zephyr SDK
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+          key: zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}-linux-x86_64
+
+      - name: Install Zephyr SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          cd "$HOME"
+          wget -q "https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}/zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz"
+          wget -q "https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}/sha256.sum"
+          sha256sum -c --ignore-missing sha256.sum
+          tar -xf "zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz"
+          cd "zephyr-sdk-${ZEPHYR_SDK_VERSION}"
+          ./setup.sh -t arm-zephyr-eabi -h
+          rm -f "$HOME/sha256.sum" "$HOME"/zephyr-sdk-"${ZEPHYR_SDK_VERSION}"_linux-x86_64_minimal.tar.xz
+
+      - name: Cache west workspace
+        uses: actions/cache@v4
+        with:
+          path: ~/zephyrproject
+          key: west-workspace-${{ env.ZEPHYR_REF }}-v1
+
+      - name: Create west workspace
+        run: |
+          if [ ! -f "$HOME/zephyrproject/.west/config" ]; then
+            west init -m https://github.com/zephyrproject-rtos/zephyr --mr "$ZEPHYR_REF" "$HOME/zephyrproject"
+          fi
+          if [ ! -f "$HOME/zephyrproject/.west-updated" ]; then
+            (cd "$HOME/zephyrproject" && west update && touch .west-updated)
+          fi
+          pip install -r "$HOME/zephyrproject/zephyr/scripts/requirements-base.txt" \
+            natsort colorama junitparser ply pytest
+          # 这些是 twister import 链必需、但未进 requirements-base.txt 的包
+          # （pytest: harness.py 的 ExitCode；已对 twister 全树做过静态扫描确认齐全）
+
+      - name: Export environment
+        run: |
+          echo "ZEPHYR_TOOLCHAIN_VARIANT=zephyr" >> "$GITHUB_ENV"
+          echo "ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-$ZEPHYR_SDK_VERSION" >> "$GITHUB_ENV"
+          echo "ZEPHYR_EXTRA_MODULES=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+
+      - name: Build with twister
+        run: |
+          cd "$HOME/zephyrproject"
+          set -o pipefail
+          # -W: ztest 的 ztest 段落在 FLASH 里带写权限，ld 的 RWX 警告会因
+          # twister 默认注入的 CONFIG_COMPILER_WARNINGS_AS_ERRORS=y 变成致命错误
+          # （上游所有 ARM 板同样如此），故关闭警告即错。
+          python zephyr/scripts/twister \
+            -T "$GITHUB_WORKSPACE/test/timer" \
+            -p g32r501_eval/g32r501dvxt/cpu0 \
+            -p g32r502_eval/g32r502mc \
+            -b -i -W -O "$GITHUB_WORKSPACE/twister-out" \
+            2>&1 | tee "$RUNNER_TEMP/twister-console.log" || rc=$?
+          if [ "${rc:-0}" -ne 0 ]; then
+            # 日志页面需登录才能看，把输出尾部作为公开可见的 annotation 打出来
+            { echo '### twister 失败摘要'; echo '```'; \
+              tail -40 "$RUNNER_TEMP/twister-console.log"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            # GitHub 每步最多显示约 10 条 annotation，错误行放最前（大小写不敏感）
+            # 这样 ModuleNotFoundError / ImportError 也能被捕获
+            { grep -iE 'error|fail|fatal' "$RUNNER_TEMP/twister-console.log" | tail -8; \
+              tail -6 "$RUNNER_TEMP/twister-console.log"; } | sed 's/^/::error::/' || true
+          fi
+          exit "${rc:-0}"
+
+      - name: Upload logs and firmware
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twister-out
+          if-no-files-found: ignore
+          path: |
+            twister-out/**/*.log
+            twister-out/**/*.bin
+            twister-out/**/*.elf
+            twister-out/**/*.map
+            twister-out/*.xml

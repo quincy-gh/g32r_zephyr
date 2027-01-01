@@ -1,0 +1,9 @@
+/*
+ * Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Same ST7789 wiring and init as the passing lvgl_st7789 test.
+ */
+
+#include "../lvgl_st7789/app.overlay"

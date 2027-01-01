@@ -1,0 +1,71 @@
+/*
+ * Copyright (c) 2026, Quincy.W <wangqyfm@foxmail.com>
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Same wiring as spi_ex8_st7789 on the G32R502 eval. GPIO numbers are
+ * the chip pins; ports are gpioa for 0..31 and gpiob for 32..63.
+ *
+ *   GPIO8  SPIA SIMO  LCD SDA
+ *   GPIO9  SPIA CLK   LCD SCL
+ *   GPIO11 GPIO       LCD CS,  active low
+ *   GPIO30 GPIO       LCD DC,  low = command, high = data
+ *   GPIO33 GPIO       LCD RST, active low
+ *   GPIO37 GPIO       LCD BL,  active high
+ *
+ * Hardware STE is not muxed. SPI mode 1 (CPHA, clock idles low).
+ * SCLK is LSPCLK/4: 15 MHz on the 501 board. The glass is 240 by 320.
+ * Init matches that example: COLMOD
+ * 0x05, MADCTL 0x00, porch and gamma from the example. A command and
+ * its parameter block use separate chip-select pulses. RAMWR holds
+ * chip-select across the command byte and the pixel bytes.
+ */
+
+#include <zephyr/dt-bindings/display/panel.h>
+
+/ {
+	chosen {
+		zephyr,display = &atk_md0240;
+	};
+
+	lcd_pwr: lcd-pwr {
+		compatible = "gpio-leds";
+
+		backlight: backlight {
+			gpios = <&gpiob 5 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	mipi_dbi_atk: mipi_dbi_atk_md0240 {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spia>;
+		dc-gpios = <&gpioa 30 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpiob 1 GPIO_ACTIVE_LOW>;
+		write-only;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		atk_md0240: st7789v@0 {
+			compatible = "sitronix,st7789v";
+			reg = <0>;
+			mipi-max-frequency = <15000000>;
+			mipi-cpha;
+			mipi-hold-cs;
+			mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
+			width = <240>;
+			height = <320>;
+			x-offset = <0>;
+			y-offset = <0>;
+			mdac = <0x00>;
+			pixel-format = <PANEL_PIXEL_FORMAT_RGB_565X>;
+			ready-time-ms = <120>;
+		};
+	};
+};
+
+&spia {
+	status = "okay";
+	cs-gpios = <&gpioa 11 GPIO_ACTIVE_LOW>;
+	pinctrl-0 = <&spia_simo_gpio8 &spia_clk_gpio9>;
+	pinctrl-names = "default";
+};
