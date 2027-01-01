@@ -4,9 +4,9 @@
 //
 // TITLE:   Legacy definitions of pin mux info for gpio.c.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2024-09-13:
 // 1. Partial comments, macro definitions
+// - 2026-12-18:
+// 1. Remove the GPIO19 legacy pin-mux aliases.
 //
 //###########################################################################
 
@@ -184,15 +186,6 @@
 #define GPIO_18_SD_D2                    GPIO_18_SD1_D2
 #define GPIO_18_QEP2A                    GPIO_18_QEP2_A
 #define GPIO_18_PMBACTL                  GPIO_18_PMBUSA_CTL
-
-#define GPIO_19_SPISTEA                  GPIO_19_SPIA_STE
-#define GPIO_19_UARTRXDB                 GPIO_19_UARTB_RX
-#define GPIO_19_CANTXA                   GPIO_19_CANA_TX
-#define GPIO_19_PWM6B                    GPIO_19_PWM6_B
-#define GPIO_19_SDAA                     GPIO_19_I2CA_SDA
-#define GPIO_19_SD_C2                    GPIO_19_SD1_C2
-#define GPIO_19_QEP2B                    GPIO_19_QEP2_B
-#define GPIO_19_PMBAALRT                 GPIO_19_PMBUSA_ALERT
 
 #define GPIO_20_QEP1A                    GPIO_20_QEP1_A
 #define GPIO_20_CANTXB                   GPIO_20_CANB_TX

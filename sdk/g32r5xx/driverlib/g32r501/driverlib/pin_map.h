@@ -4,9 +4,9 @@
 //
 // TITLE:   Definitions of pin mux info for gpio.c.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,8 @@
 // Modifications:
 // - 2024-09-13:
 // 1. macro definitions
+// - 2026-12-18:
+// 1. Remove the GPIO19 pin-mux macros.
 //
 //###########################################################################
 
@@ -234,17 +236,6 @@
 #define GPIO_18_QEP2_A              0x00080409U
 #define GPIO_18_PMBUSA_CTL          0x0008040AU
 #define GPIO_18_XCLKOUT             0x0008040BU
-
-#define GPIO_19_GPIO19              0x00080600U
-#define GPIO_19_SPIA_STE            0x00080601U
-#define GPIO_19_UARTB_RX            0x00080602U
-#define GPIO_19_CANA_TX             0x00080603U
-#define GPIO_19_PWM6_B              0x00080605U
-#define GPIO_19_I2CA_SDA            0x00080606U
-#define GPIO_19_SD1_C2              0x00080607U
-#define GPIO_19_QEP2_B              0x00080609U
-#define GPIO_19_PMBUSA_ALERT        0x0008060AU
-
 
 #define GPIO_20_GPIO20              0x00080800U
 #define GPIO_20_QEP1_A              0x00080801U

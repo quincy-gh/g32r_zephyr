@@ -4,9 +4,9 @@
 //
 // TITLE:   G32R501 ADC driver.
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2025-01-15
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -48,6 +48,8 @@
 // 2. ADC_readResult() function return value, ADC_setSOCPriority() function register
 //   reading method, ADC_readPPBResult() function return value, ADC_setInterruptSource()
 //   function content
+// - 2026-12-18:
+// 1. Document the ADC acquisition window in APBCLK.
 //
 //###########################################################################
 
@@ -476,7 +478,7 @@ ADC_setPrescaler(uint32_t base, ADC_ClkPrescale clkPrescale)
 //! single-ended mode this is a single pin given by \b ADC_CH_ADCINx where x is
 //! the number identifying the pin between 0 and 15 inclusive.
 //!
-//! The \e sampleWindow parameter is the acquisition window duration in SYSCLK
+//! The \e sampleWindow parameter is the acquisition window duration in APBCLK
 //! cycles. It should be a value between 1 and 512 cycles inclusive. The
 //! selected duration must be at least as long as one ADCCLK cycle. Also, the
 //! datasheet will specify a minimum window duration requirement in

@@ -4,9 +4,9 @@
 //
 // TITLE:   PMBUS driver
 //
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 //
-// DATE:    2026-06-30
+// DATE:    2026-12-18
 //
 //###########################################################################
 // $Copyright:
@@ -45,6 +45,9 @@
 // Modifications:
 // - 2026-06-30:
 // 1. Macro definitions, register naming, function naming
+// - 2026-12-18:
+// 1. Clear the clock-divider field before writing a new divider in
+//    PMBus_configModuleClock.
 //
 //###########################################################################
 
@@ -619,7 +622,7 @@ uint32_t PMBus_configModuleClock(uint32_t base, uint32_t moduleFrequency,
     //
     // Locals
     //
-    uint32_t interruptState, clockDivider, calcModuleFreq;
+    uint32_t interruptState, clockDivider, calcModuleFreq, ctrl;
 
     //
     // Check the arguments.
@@ -652,9 +655,10 @@ uint32_t PMBus_configModuleClock(uint32_t base, uint32_t moduleFrequency,
     //
     // Write to the PMBCTRL register
     //
-    HWREG(base + PMBUS_O_CTRL) |=
-                                  ((clockDivider << PMBUS_CTRL_CLKDIV_S)
-                                                   & PMBUS_CTRL_CLKDIV_M);
+    ctrl = HWREG(base + PMBUS_O_CTRL);
+    ctrl &= ~(uint32_t)PMBUS_CTRL_CLKDIV_M;
+    ctrl |= ((clockDivider << PMBUS_CTRL_CLKDIV_S) & PMBUS_CTRL_CLKDIV_M);
+    HWREG(base + PMBUS_O_CTRL) = ctrl;
 
     //
     // Calculate the actual bus frequency
